@@ -5795,138 +5795,33 @@ public:
 	ImGui::TableNextRow(); ImGui::TableNextColumn(); ImGui::Text(label); \
 	ImGui::TableNextColumn(); ImGui::Text(format, __VA_ARGS__);
 
-			if (ImGui::TreeNode("object1"))
+			TableRow("Library", "%p", gf->pLibrary);
+			TableRow("System", "%p", gf->pSystem);
+			TableRow("View", "%p", gf->pView);
+			TableRow("Pending work", "%d", (int)gf->pendingWork.size());
+			TableRow("Render targets", "%d", (int)gf->renderTargetRefs.size());
+			TableRow("Last advance", "%u", gf->lastAdvanceResult);
+			TableRow("UI scale", "%.3f", gf->uiScale);
+			TableRow("Skin", "%s", gf->skinName.c_str());
+			TableRow("Reload skin", "%d", (int)gf->reloadPending);
+			TableRow("Base skin", "%s", gf->baseSkinPath.c_str());
+			TableRow("Reload base skin", "%d", (int)gf->reloadBaseSkin);
+			TableRow("UI mode", "%u", gf->uiMode);
+			TableRow("Keyboard captured", "%d", (int)gf->keyboardCaptured);
+			TableRow("Mouse captured", "%d", (int)gf->mouseCaptured);
+
+			GF::Skin* skins[3] = { &gf->baseSkin, &gf->overrideSkin, &gf->activeSkin };
+			const char* skinLabels[3] = { "Base skin", "Override skin", "Active skin" };
+			for (int i = 0; i < 3; ++i)
 			{
-				auto& object1 = gf->object1;
-
-				TableRow("unordered_map", "%d Items", object1.unordered_map_00.size());
-
 				ImGui::TableNextRow(); ImGui::TableNextColumn();
-				if (ImGui::TreeNode("Items##map00"))
+				if (ImGui::TreeNode(skinLabels[i]))
 				{
-					for (auto& [key, value] : object1.unordered_map_00)
-					{
-						ImGui::TableNextRow();
-
-						ImGui::TableNextColumn(); ImGui::Text("%s", key.c_str());
-						ImGui::TableNextColumn(); ImGui::Text("%p", value);
-
-					}
+					TableRow("Root", "%s", skins[i]->rootPath.c_str());
+					TableRow("Textures", "%d", (int)skins[i]->textures.size());
+					TableRow("Animations", "%d", (int)skins[i]->animations.size());
 					ImGui::TreePop();
 				}
-
-				TableRow("pointer_40", "%p", object1.pointer_40);
-				TableRow("pointer_48", "%p", object1.pointer_48);
-				TableRow("pointer_50", "%p", object1.pointer_50);
-
-				ImGui::TreePop();
-			}
-
-			TableRow("map_1e0", "%d Items", gf->map_1e0.size());
-			ImGui::TableNextRow(); ImGui::TableNextColumn();
-			if (ImGui::TreeNode("Items##map1e0"))
-			{
-				for (auto& [key, value] : gf->map_1e0)
-				{
-					ImGui::TableNextRow();
-
-					ImGui::TableNextColumn(); ImGui::Text("%p", key);
-					ImGui::TableNextColumn(); ImGui::Text("%p", value);
-
-				}
-				ImGui::TreePop();
-			}
-
-			GF::ViewListener_Object3* objects[3] = {
-				&gf->object3,
-				&gf->object4,
-				&gf->object5
-			};
-
-			TableRow("u64_220[0]", "%p", gf->u64_220[0]);
-			TableRow("u64_220[1]", "%p", gf->u64_220[1]);
-			TableRow("u32_238[0]", "%d", gf->u32_238[0]);
-			TableRow("u32_238[1]", "%d", gf->u32_238[1]);
-
-			int i = 3;
-
-			for (auto object : objects)
-			{
-				char label[26];
-				sprintf_s(label, "object%d", i++);
-
-				ImGui::TableNextRow(); ImGui::TableNextColumn();
-				if (ImGui::TreeNode(label))
-				{
-					TableRow("string_00", "%s", object->string_00.c_str());
-					TableRow("map_20", "%d Items", object->map_20.size());
-
-					ImGui::TableNextRow(); ImGui::TableNextColumn();
-					ImGui::PushID(i);
-					if (ImGui::TreeNode("Items##map_20"))
-					{
-						for (auto& [key, value] : object->map_20)
-						{
-							ImGui::TableNextRow(); ImGui::TableNextColumn();
-							if (ImGui::TreeNode(key.c_str()))
-							{
-								TableRow("fileName", "%s", value.fileName.c_str());
-								TableRow("size", "%d, %d", value.width, value.height);
-
-								if (value.string_ptr_28)
-								{
-									TableRow("string_ptr_28", "%s", value.string_ptr_28->c_str());
-								}
-								else
-								{
-									TableRow("string_ptr_28", "NULL");
-								}
-
-								TableRow("data[0]", "%p", value.data[0]);
-								TableRow("data[1]", "%p", value.data[1]);
-
-								ImGui::TreePop();
-							}
-						}
-						ImGui::TreePop();
-					}
-					ImGui::PopID();
-
-					TableRow("map_60", "%d Items", object->map_60.size());
-					ImGui::TableNextRow(); ImGui::TableNextColumn();
-					if (ImGui::TreeNode("Items##map_60"))
-					{
-						for (auto& [key, value] : object->map_60)
-						{
-							ImGui::TableNextRow(); ImGui::TableNextColumn();
-							if (ImGui::TreeNode(key.c_str()))
-							{
-								TableRow("pieceName", "%s", value.pieceName.c_str());
-								TableRow("data[0]", "%p", value.data[0]);
-								TableRow("data[1]", "%p", value.data[1]);
-								TableRow("data[2]", "%p", value.data[2]);
-								TableRow("data[3]", "%p", value.data[3]);
-								TableRow("data[4]", "%p", value.data[4]);
-
-								ImGui::TreePop();
-							}
-						}
-						ImGui::TreePop();
-					}
-
-					ImGui::TreePop();
-				}
-			}
-
-			TableRow("string_420", "%s", gf->string_420.c_str());
-			TableRow("bool_440", "%d", (int)gf->bool_440);
-			TableRow("string_448", "%s", gf->string_448.c_str());
-			TableRow("bool_468", "%d", (int)gf->bool_468);
-			TableRow("u32_46c", "%d", (int)gf->u32_46c);
-
-			for (int i = 0; i < 5; ++i)
-			{
-				TableRow("u64_470", "[%d] %p", i, gf->u64_470[i]);
 			}
 
 #undef TableRow

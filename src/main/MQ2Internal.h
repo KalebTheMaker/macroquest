@@ -416,9 +416,15 @@ struct ModuleInitializer
 #define FORCE_UNDEFINED_SYMBOL(x) __pragma(comment (linker, "/export:_" #x))
 #endif
 
+// The initializer must be extern "C" so /export keeps the unreferenced symbol, but
+// that declaration has to sit outside namespace mq. MSVC 14.52 otherwise applies
+// the C linkage to later iostream facet members and fails with C2720.
+// Use this macro only at mq namespace scope.
 #define DECLARE_MODULE_INITIALIZER(moduleRecord) \
-	extern "C" ModuleInitializer s_moduleInitializer ## moduleRecord { &moduleRecord } \
-	FORCE_UNDEFINED_SYMBOL(s_moduleInitializer ## moduleRecord);
+	} \
+	extern "C" ::mq::ModuleInitializer s_moduleInitializer ## moduleRecord { &::mq::moduleRecord }; \
+	FORCE_UNDEFINED_SYMBOL(s_moduleInitializer ## moduleRecord); \
+	namespace mq {
 
 
 

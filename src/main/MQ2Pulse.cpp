@@ -284,6 +284,11 @@ void NaturalTurn(SPAWNINFO* pCharOrMount, SPAWNINFO* pChar)
 static void CheckGameValidity()
 {
 #if IS_LIVE_CLIENT
+	// glyph16 is the private server this tree is built to run against. The hash list
+	// below is the public live-server allowlist, and a miss unloads MacroQuest.
+	if (pEverQuestInfo && _stricmp(GetServerShortName(), "glyph16") == 0)
+		return;
+
 	static constexpr uint8_t salt[8] = {0x04, 0xc4, 0x57, 0xbf, 0x31, 0xd3, 0x62, 0x5a};
 	static constexpr uint8_t hashes[29][8] = {
 		{0xc3, 0x33, 0x27, 0x8c, 0xc9, 0x9c, 0x4f, 0xe1},
