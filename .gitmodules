@@ -1,6 +1,7 @@
 [submodule "src/eqlib"]
 	path = src/eqlib
-	url = https://github.com/macroquest/eqlib.git
+	url = https://github.com/KalebTheMaker/eqlib.git
+	branch = oct19-spellbookwnd
 [submodule "contrib/vcpkg"]
 	path = contrib/vcpkg
 	url = https://github.com/macroquest/vcpkg.git
@@ -49,8 +50,8 @@
 	branch = master
 [submodule "plugins/MQ2Nav"]
 	path = plugins/MQ2Nav
-	url = https://github.com/brainiac/MQ2Nav.git
-	branch = master
+	url = https://github.com/KalebTheMaker/MQ2Nav.git
+	branch = glyph-sor
 [submodule "plugins/MQ2NetBots"]
 	path = plugins/MQ2NetBots
 	url = https://github.com/RedGuides/MQ2NetBots.git
