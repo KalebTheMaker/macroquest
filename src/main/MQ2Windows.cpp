@@ -212,7 +212,9 @@ public:
 		DebugSpew("XMLRead(%s)", strFileName.c_str());
 
 		// When EQ tries to read EQUI.xml, generate MQUI.xml instead
-		// and redirect the read to that file.
+		// and redirect the read to that file. Companion client UI files
+		// (SoR's TSC_*.xml windows) are spliced in there: this redirect is
+		// the only read the client sees, so its own EQUI.xml injector never runs.
 		if (!_stricmp("EQUI.xml", strFileName.c_str()))
 		{
 			if (GenerateMQUI(strPath, strDefaultPath))
@@ -304,11 +306,79 @@ void ListItemSlots(PSPAWNINFO pChar, char* szLine);
 #define WSF_CLOSEBOX        0x00000008
 #define WSF_TITLEBAR        0x00000004
 
+// Pull the file name out of "<Include>name</Include>".
+static bool ExtractIncludeName(const char* line, std::string& out)
+{
+	const char* start = strstr(line, "<Include>");
+	if (start == nullptr)
+		return false;
+
+	start += 9;
+	const char* end = strstr(start, "</Include>");
+	if (end == nullptr || end == start)
+		return false;
+
+	out.assign(start, end);
+
+	while (!out.empty() && isspace(static_cast<unsigned char>(out.front())))
+		out.erase(out.begin());
+	while (!out.empty() && isspace(static_cast<unsigned char>(out.back())))
+		out.pop_back();
+
+	return !out.empty();
+}
+
+// SoR's dinput8 sidl service registers windows such as TSCWaypointsWnd and, on the
+// EQUI.xml read, writes a temporary composite that <Include>s their TSC_*.xml files.
+// MQ installs its XMLRead detour later and serves MQUI.xml instead, so that injector
+// never sees EQUI.xml and the screen piece is missing ("TSCWaypointsWnd is not loaded").
+// The files live next to EQUI.xml. Pick them up here and put the same includes in MQUI.xml.
+static std::vector<std::string> FindCompanionUIFiles(const CXStr& strPath, const CXStr& strPathDefault)
+{
+	std::vector<std::string> files;
+
+	const auto considerDir = [&files](const std::filesystem::path& dir)
+	{
+		std::error_code ec;
+		if (!std::filesystem::is_directory(dir, ec))
+			return;
+
+		std::filesystem::directory_iterator it(dir, ec);
+		const std::filesystem::directory_iterator end;
+		while (!ec && it != end)
+		{
+			std::error_code entryEc;
+			const bool isFile = it->is_regular_file(entryEc);
+			if (!entryEc && isFile)
+			{
+				const std::string name = it->path().filename().string();
+				if (ci_starts_with(name, "TSC_") && ci_ends_with(name, ".xml"))
+				{
+					const bool seen = std::any_of(files.begin(), files.end(),
+						[&name](const std::string& have) { return ci_equals(have, name); });
+					if (!seen)
+						files.push_back(name);
+				}
+			}
+
+			it.increment(ec);
+		}
+	};
+
+	considerDir(std::filesystem::path(fmt::format("{}\\{}", mq::internal_paths::EverQuest, std::string(strPath))));
+	considerDir(std::filesystem::path(fmt::format("{}\\{}", mq::internal_paths::EverQuest, std::string(strPathDefault))));
+
+	std::sort(files.begin(), files.end(), ci_less{});
+	return files;
+}
+
 bool GenerateMQUI(const CXStr& strPath, const CXStr& strPathDefault)
 {
 	strcpy_s(gUISkin, GetCurrentUI().c_str());
 
-	if (XmlFiles.empty())
+	const std::vector<std::string> companionFiles = FindCompanionUIFiles(strPath, strPathDefault);
+
+	if (XmlFiles.empty() && companionFiles.empty())
 	{
 		DebugSpew("GenerateMQUI::Not Generating MQUI.xml, no files in our list");
 		return false;
@@ -343,15 +413,49 @@ bool GenerateMQUI(const CXStr& strPath, const CXStr& strPathDefault)
 			else
 			{
 				char Buffer[MAX_STRING] = { 0 };
+				std::vector<std::string> alreadyIncluded;
+
+				const auto rememberInclude = [&alreadyIncluded](const char* line)
+				{
+					std::string name;
+					if (ExtractIncludeName(line, name))
+						alreadyIncluded.push_back(std::move(name));
+				};
+				const auto shouldInsert = [&alreadyIncluded](const std::string& file)
+				{
+					for (const std::string& have : alreadyIncluded)
+					{
+						if (ci_equals(have, file))
+							return false;
+					}
+
+					alreadyIncluded.push_back(file);
+					return true;
+				};
+
 				while (fgets(Buffer, MAX_STRING, forig))
 				{
+					rememberInclude(Buffer);
+
 					if (strstr(Buffer, "</Composite>"))
 					{
 						DebugSpew("GenerateMQUI::Inserting our xml files");
 
 						for (const std::string& file : XmlFiles)
 						{
+							if (!shouldInsert(file))
+								continue;
+
 							DebugSpew("GenerateMQUI::Inserting %s", file.c_str());
+							fprintf(fnew, "<Include>%s</Include>\n", file.c_str());
+						}
+
+						for (const std::string& file : companionFiles)
+						{
+							if (!shouldInsert(file))
+								continue;
+
+							DebugSpew("GenerateMQUI::Inserting client UI %s", file.c_str());
 							fprintf(fnew, "<Include>%s</Include>\n", file.c_str());
 						}
 					}
